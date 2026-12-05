@@ -1,0 +1,36 @@
+# Запуск всей системы:  docker compose up --build
+# Контекст сборки — корень репозитория (на два уровня выше этого файла).
+name: vyshbuild
+
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: modules/third_homework/gateway/Dockerfile
+    ports:
+      - "8080:8080"          # единственный порт, открытый наружу
+    environment:
+      STORE_URL: http://store:8081
+      ANALYSIS_URL: http://analysis:8082
+    depends_on:
+      - store
+      - analysis
+
+  analysis:
+    build:
+      context: ../..
+      dockerfile: modules/third_homework/analysis/Dockerfile
+    environment:
+      STORE_URL: http://store:8081
+    depends_on:
+      - store
+
+  store:
+    build:
+      context: ../..
+      dockerfile: modules/third_homework/store/Dockerfile
+    volumes:
+      - store-data:/data     # файлы переживают docker compose down
+
+volumes:
+  store-data:

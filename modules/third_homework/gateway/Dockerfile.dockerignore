@@ -1,0 +1,8 @@
+# В контекст попадает только то, что нужно сборке этого сервиса.
+**
+!build.gradle.kts
+!modules/third_homework/build.gradle.kts
+!modules/third_homework/lombok.config
+!modules/third_homework/config
+!modules/third_homework/gateway/build.gradle.kts
+!modules/third_homework/gateway/src/main

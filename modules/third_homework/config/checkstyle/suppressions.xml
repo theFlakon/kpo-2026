@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+        "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+        "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+    <!-- В тестах Javadoc не обязателен: имя и @DisplayName описывают проверку,
+         а числа — это данные примеров. -->
+    <suppress checks="MissingJavadocMethod|MissingJavadocType|MagicNumber|JavadocVariable"
+              files="[\\/]src[\\/]test[\\/]"/>
+    <!-- package-info.java содержит только описание пакета. -->
+    <suppress checks="JavadocPackage" files="[\\/]src[\\/]test[\\/]"/>
+</suppressions>
