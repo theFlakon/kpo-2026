@@ -1,0 +1,101 @@
+# Запуск всей системы:  docker compose up --build
+# Контекст сборки — корень репозитория (на два уровня выше этого файла).
+name: vyshmarket
+
+# Общие настройки Orders и Payments: брокер и учётная запись базы.
+x-backend: &backend
+  restart: on-failure
+  environment: &backend-env
+    SPRING_RABBITMQ_HOST: rabbitmq
+    SPRING_RABBITMQ_USERNAME: market
+    SPRING_RABBITMQ_PASSWORD: market
+    SPRING_DATASOURCE_USERNAME: market
+    SPRING_DATASOURCE_PASSWORD: market
+
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: modules/fourth_homework/gateway/Dockerfile
+    ports:
+      - "8080:8080"            # единственная точка входа для клиентов
+    environment:
+      ORDERS_URL: http://orders:8081
+      PAYMENTS_URL: http://payments:8082
+    depends_on:
+      - orders
+      - payments
+
+  orders:
+    <<: *backend
+    build:
+      context: ../..
+      dockerfile: modules/fourth_homework/orders/Dockerfile
+    environment:
+      <<: *backend-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://orders-db:5432/orders
+    depends_on:
+      orders-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  payments:
+    <<: *backend
+    build:
+      context: ../..
+      dockerfile: modules/fourth_homework/payments/Dockerfile
+    environment:
+      <<: *backend-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://payments-db:5432/payments
+    depends_on:
+      payments-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # У каждого сервиса своя база: сервисы не читают чужие таблицы.
+  orders-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: market
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market -d orders"]
+      interval: 3s
+      retries: 20
+
+  payments-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: market
+    volumes:
+      - payments-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market -d payments"]
+      interval: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: market
+      RABBITMQ_DEFAULT_PASS: market
+    ports:
+      - "15672:15672"          # веб-интерфейс брокера: очереди, DLQ, ручная отправка
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  orders-data:
+  payments-data:
+  rabbitmq-data:

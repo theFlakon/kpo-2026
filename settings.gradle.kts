@@ -7,3 +7,6 @@ include("modules:practise-4")
 include("modules:practise-5")
 include("modules:practise-6")
 
+include("modules:fourth_homework:gateway")
+include("modules:fourth_homework:orders")
+include("modules:fourth_homework:payments")
